@@ -1,0 +1,24 @@
+name = "dia"
+display = "Dia 1.6B"
+cluster = "core"
+kind = "cloning"
+worker = "dia_runner.py"
+languages = ["en"]
+sample_rate = 44100
+notes = "Nari Labs. Two-speaker dialogue generation with 21 documented non-verbal tags: (laughs) (coughs) (sighs) (singing) etc. CUDA-oriented. Weak at holding a cloned voice — use for scripted dialogue."
+
+[capabilities]
+clone_ref = "wav"
+tags = true
+emotion = "tags"
+
+[license]
+code = "Apache-2.0"
+weights = "Apache-2.0"
+outputs = "unrestricted"
+
+[install]
+pip = ["dia @ git+https://github.com/nari-labs/dia.git"]
+
+[models]
+default = "nari-labs/Dia-1.6B-0626"

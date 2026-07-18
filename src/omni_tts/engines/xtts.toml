@@ -1,0 +1,23 @@
+name = "xtts"
+display = "Coqui XTTS-v2"
+cluster = "legacy"
+kind = "cloning"
+worker = "coqui_runner.py"
+languages = ["en", "es", "fr", "de", "it", "pt", "pl", "tr", "ru", "nl", "cs", "ar", "zh", "ja", "hu", "ko", "hi"]
+sample_rate = 24000
+notes = "The 2023-era multilingual cloning baseline (17 languages, wav-only reference) via the maintained idiap fork. Winless in 2026 blind cloning votes — keep as a benchmark reference. CPML license is non-commercial; the worker auto-accepts via COQUI_TOS_AGREED=1. ~2GB download on first use."
+
+[capabilities]
+clone_ref = "wav"
+
+[license]
+code = "MPL-2.0 (idiap fork)"
+weights = "CPML-1.0 (non-commercial)"
+outputs = "non-commercial"
+
+[install]
+pip = ["coqui-tts"]
+pip_post = ["transformers>=4.45,<5.0", "torch<2.9", "torchaudio<2.9"]
+
+[models]
+default = "coqui/XTTS-v2"

@@ -1,0 +1,23 @@
+name = "styletts2"
+display = "StyleTTS 2"
+cluster = "core"
+kind = "both"
+worker = "styletts2_runner.py"
+languages = ["en"]
+sample_rate = 24000
+notes = "148M, bundled LibriTTS default voice + style-vector cloning from a reference wav. Full training code exists (MIT) — Kokoro's ancestor. Numeric knobs: embedding_scale (expressiveness), alpha/beta (timbre vs prosody blend)."
+
+[capabilities]
+clone_ref = "wav"
+emotion = "knob"
+
+[license]
+code = "MIT"
+weights = "MIT"
+outputs = "unrestricted"
+
+[install]
+pip = ["styletts2"]
+
+[models]
+default = "yl4579/StyleTTS2-LibriTTS"

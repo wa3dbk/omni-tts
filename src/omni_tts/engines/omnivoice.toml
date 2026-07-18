@@ -1,0 +1,24 @@
+name = "omnivoice"
+display = "OmniVoice"
+cluster = "omnivoice"
+kind = "cloning"
+worker = "omnivoice_runner.py"
+languages = ["en", "zh", "fr", "de", "es", "ja", "ko", "ru", "ar", "hi"]
+sample_rate = 24000
+notes = "k2-fsa, ~1B, 600+ languages, #1 blind-vote timbre match — but can drop/garble words (check WER). Reference needs wav + transcript. Own cluster because it needs transformers>=5.3. PLANNED: swap this worker to the sherpa-onnx backend when k2-fsa ships the ONNX export (their own runtime; not available as of Jul 2026). Documented emotion tags exist but are unreliable in practice."
+
+[capabilities]
+clone_ref = "wav_txt"
+tags = true
+emotion = "tags (unreliable)"
+
+[license]
+code = "Apache-2.0"
+weights = "CC-BY-NC (Emilia training data)"
+outputs = "non-commercial"
+
+[install]
+pip = ["omnivoice"]
+
+[models]
+default = "k2-fsa/OmniVoice"

@@ -1,0 +1,26 @@
+name = "orpheus"
+display = "Orpheus TTS 3B"
+cluster = "vllm"
+kind = "predefined"
+worker = "orpheus_runner.py"
+languages = ["en"]
+sample_rate = 24000
+notes = "Canopy Labs, Llama-3B over SNAC. 8 preset voices; reliable documented tags (<laugh> <sigh> <cough> <gasp>); ~200ms streaming via vLLM. LINUX + CUDA ONLY (vllm pin). Easiest fine-tune in open TTS (official + Unsloth LoRA) — the flagship v1.1 target."
+
+[capabilities]
+clone_ref = "none"
+streaming = true
+tags = true
+emotion = "tags"
+
+[license]
+code = "Apache-2.0"
+weights = "Apache-2.0"
+outputs = "unrestricted"
+
+[install]
+pip = ["orpheus-speech", "vllm==0.7.3"]
+platforms = ["linux"]
+
+[models]
+default = "canopylabs/orpheus-3b-0.1-ft"

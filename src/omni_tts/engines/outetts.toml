@@ -1,0 +1,22 @@
+name = "outetts"
+display = "OuteTTS 1.0 1B"
+cluster = "py312"
+kind = "both"
+worker = "outetts_runner.py"
+languages = ["en", "fr", "de", "es", "it", "pt", "ja", "ko", "zh", "ru", "nl", "ar"]
+sample_rate = 44100
+notes = "Llama-3.2-based, 12 languages, speaker-profile cloning + presets, 44.1kHz. Weights CC-BY-NC-SA + Llama 3.2 license (benchmarking OK)."
+
+[capabilities]
+clone_ref = "wav"
+
+[license]
+code = "Apache-2.0"
+weights = "CC-BY-NC-SA-4.0 + Llama-3.2"
+outputs = "non-commercial"
+
+[install]
+pip = ["outetts", "accelerate"]
+
+[models]
+default = "OuteAI/Llama-OuteTTS-1.0-1B"

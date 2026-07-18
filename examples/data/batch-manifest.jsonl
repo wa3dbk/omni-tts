@@ -1,0 +1,3 @@
+{"id": "greeting", "text": "Welcome to our speech intelligence platform."}
+{"id": "numbers", "text": "Your confirmation code is 4 7 2 9."}
+{"id": "long", "text": "This longer utterance exercises the engine on a full paragraph. Real-time factor scales roughly linearly with text length, so batch throughput numbers from short clips transfer well."}

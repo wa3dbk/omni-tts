@@ -1,0 +1,23 @@
+name = "voxcpm"
+display = "VoxCPM2"
+cluster = "core"
+kind = "cloning"
+worker = "voxcpm_runner.py"
+languages = ["en", "zh", "fr", "de", "es", "ja", "ko"]
+sample_rate = 48000
+notes = "OpenBMB 2B, tokenizer-free, 48kHz, 30 languages. In-text style prompts: (slightly faster, cheerful tone) + reference wav, or voice design without a reference. License: verify upstream before production use."
+
+[capabilities]
+clone_ref = "wav"
+emotion = "desc"
+
+[license]
+code = "Apache-2.0"
+weights = "verify upstream"
+outputs = "verify upstream"
+
+[install]
+pip = ["voxcpm"]
+
+[models]
+default = "openbmb/VoxCPM2"

@@ -1,0 +1,24 @@
+name = "supertonic"
+display = "Supertonic 3"
+cluster = "lite"
+kind = "predefined"
+worker = "supertonic_runner.py"
+languages = ["en", "fr", "de", "es", "it", "pt", "nl", "pl", "ru", "uk", "tr", "ar", "hi", "id", "vi", "ja", "ko", "zh"]
+sample_rate = 44100
+notes = "99M pure-ONNX (no torch), 31 languages, minimal tags (<laugh> <breath> <sigh>). Open-weight release is fixed-voice only."
+
+[capabilities]
+clone_ref = "none"
+tags = true
+emotion = "tags"
+
+[license]
+code = "MIT"
+weights = "OpenRAIL-M"
+outputs = "unrestricted (check OpenRAIL-M use restrictions)"
+
+[install]
+pip = ["supertonic"]
+
+[models]
+default = "Supertone/supertonic-3"

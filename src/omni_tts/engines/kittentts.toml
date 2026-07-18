@@ -1,0 +1,23 @@
+name = "kittentts"
+display = "KittenTTS Nano"
+cluster = "lite"
+kind = "predefined"
+worker = "kittentts_runner.py"
+languages = ["en"]
+sample_rate = 24000
+default_voice = "expr-voice-2-m"
+notes = "<100M ONNX model, 8 preset voices (expr-voice-{2..5}-{m,f}), CPU-only, non-streaming. Needs espeakng-loader (bundled)."
+
+[capabilities]
+clone_ref = "none"
+
+[license]
+code = "Apache-2.0"
+weights = "Apache-2.0"
+outputs = "unrestricted"
+
+[install]
+pip = ["kittentts", "espeakng-loader"]
+
+[models]
+default = "KittenML/kitten-tts-nano-0.1"

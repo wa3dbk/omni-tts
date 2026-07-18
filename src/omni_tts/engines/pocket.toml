@@ -1,0 +1,24 @@
+name = "pocket"
+display = "Pocket-TTS"
+cluster = "lite"
+kind = "both"
+worker = "pocket_runner.py"
+languages = ["en"]
+sample_rate = 24000
+notes = "Kyutai 100M. 26 preset voices work unauthenticated; BYO-wav cloning is HF accept-terms gated on kyutai/pocket-tts. Fastest cloning-capable CPU option (29ms warm TTFA on Apple M4)."
+
+[capabilities]
+clone_ref = "wav"
+streaming = true
+
+[license]
+code = "MIT"
+weights = "Apache-2.0"
+outputs = "unrestricted"
+
+[install]
+git = "https://github.com/kyutai-labs/pocket-tts"
+gated = true
+
+[models]
+default = "kyutai/pocket-tts"

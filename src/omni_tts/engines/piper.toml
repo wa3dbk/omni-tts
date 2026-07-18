@@ -1,0 +1,24 @@
+name = "piper"
+display = "Piper"
+cluster = "lite"
+kind = "predefined"
+worker = "piper_runner.py"
+languages = ["en", "fr", "de", "es", "it", "pt"]
+sample_rate = 22050
+default_voice = "en_US-lessac-medium"
+notes = "40+ languages via per-language voice models (auto-downloaded). Fastest CPU TTS by a wide margin (39ms TTFA / 47x RTF); streaming-native. --voice takes a Piper voice code like fr_FR-siwis-medium."
+
+[capabilities]
+clone_ref = "none"
+streaming = true
+
+[license]
+code = "GPL-3.0"
+weights = "per-voice (most permissive)"
+outputs = "unrestricted"
+
+[install]
+pip = ["piper-tts"]
+
+[models]
+default = "rhasspy/piper-voices"

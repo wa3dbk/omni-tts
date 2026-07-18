@@ -1,0 +1,26 @@
+name = "chatterbox"
+display = "ChatterBox (base + Turbo)"
+cluster = "core"
+kind = "both"
+worker = "chatterbox_runner.py"
+languages = ["en"]
+sample_rate = 24000
+notes = "Resemble AI. --variant base (1.2B, exaggeration knob, slow diffusion) or --variant turbo (744M AR, [laugh]-style tags, bundled default voice). Zero-shot cloning from wav only. Output is Perth-watermarked."
+
+[capabilities]
+clone_ref = "wav"
+tags = true
+emotion = "knob (base) / tags (turbo)"
+
+[license]
+code = "MIT"
+weights = "MIT"
+outputs = "unrestricted (watermarked)"
+
+[install]
+pip = ["chatterbox-tts"]
+pip_post = ["setuptools<80"]
+
+[models]
+base = "ResembleAI/chatterbox"
+turbo = "ResembleAI/chatterbox-turbo"

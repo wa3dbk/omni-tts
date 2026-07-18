@@ -1,0 +1,446 @@
+% ============================================================
+% omni-tts — user & developer manual
+% Build:  cd docs && tectonic manual.tex
+% The engine catalog (engine-table.tex) is generated from the live
+% registry:  ../.venv/bin/python gen_engine_table.py
+% ============================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.6cm]{geometry}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{textcomp}
+\usepackage[colorlinks=true, linkcolor=teal!60!black, urlcolor=teal!60!black]{hyperref}
+
+\definecolor{deepteal}{HTML}{0B5563}
+\definecolor{codebg}{HTML}{F2F5F6}
+\definecolor{codeink}{HTML}{22303C}
+
+\lstdefinestyle{sh}{
+  basicstyle=\ttfamily\small\color{codeink},
+  backgroundcolor=\color{codebg},
+  frame=single, framerule=0pt, framesep=6pt,
+  breaklines=true, breakatwhitespace=true,
+  columns=fullflexible, keepspaces=true,
+  showstringspaces=false,
+  upquote=true,
+}
+\lstset{style=sh}
+
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries\color{deepteal}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries\color{deepteal!80!black}}{\thesubsection}{0.8em}{}
+
+\newcommand{\cmd}[1]{\texttt{#1}}
+\newcommand{\flag}[1]{\texttt{#1}}
+
+% long inline \texttt tokens (paths, commands) can't hyphenate — let spaces stretch
+\emergencystretch=2.5em
+
+\title{\color{deepteal}\Huge omni-tts\\[0.3em]
+       \Large\color{codeink} One CLI for many open TTS models\\[0.2em]
+       \normalsize User \& Developer Manual --- v0.1.0}
+\author{Speech Intelligence Team}
+\date{July 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+\textbf{omni-tts} unifies inference, zero-shot voice cloning, and benchmarking
+across 21 open text-to-speech engines behind one command-line interface,
+without dependency conflicts: every engine runs in an isolated, lazily-created
+environment, driven over a stable subprocess protocol. It also defines the
+unified dataset format that the v1.1 fine-tuning adapters will consume.
+This manual covers installation, concepts, every command with examples, the
+full engine catalog (generated from the live registry), the dataset format,
+and how to extend the tool. Runnable versions of every example live in
+\texttt{examples/}. Design rationale and the dependency study behind the
+architecture: \texttt{TTS-CLI-DESIGN.md}; the model-landscape research the
+engine list is drawn from: \texttt{TTS-LANDSCAPE-2026.md}.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% ============================================================
+\section{Introduction}
+
+Open TTS moved fast in 2024--2026: strong models appeared at every size from
+15\,MB to 8\,B parameters, and zero-shot voice cloning became a standard
+capability. Evaluating them side by side is, however, painful --- the models
+have \emph{mutually incompatible} dependency stacks (Python 3.10 vs 3.12,
+torch pins three majors apart, \texttt{transformers} 4 vs 5), and each ships
+its own inference API, reference-audio convention, and quirks.
+
+omni-tts solves exactly that problem, with three design principles:
+
+\begin{enumerate}
+  \item \textbf{Process isolation, not import isolation.} The CLI never
+        imports a TTS library. Each engine runs as a worker subprocess inside
+        its own environment, speaking a JSON-lines protocol. A crashing or
+        misbehaving model cannot take the tool down, and conflicting
+        dependencies never meet.
+  \item \textbf{Declarative engines.} Everything the CLI knows about a model
+        --- capabilities, languages, sample rate, license, install recipe ---
+        lives in one TOML file per engine. Adding a model is a data change
+        plus one small worker script.
+  \item \textbf{Benchmark heritage.} The worker protocol is
+        \href{https://github.com/5uck1ess/tts-bench}{tts-bench}'s runner
+        protocol, unchanged, and the worker scripts are vendored from its
+        MIT-licensed runners. tts-bench's \cmd{bench.py}, \cmd{compare.py},
+        and \cmd{speak.py} can therefore drive omni-tts engines directly, and
+        every timing figure (TTFA, RTF) is measured the same way as the
+        public tts-bench leaderboards.
+\end{enumerate}
+
+\noindent
+License note: omni-tts is a \emph{benchmarking and evaluation} tool. All
+open-weights engines are included regardless of license; the license triple
+(code / weights / outputs) is recorded as metadata on every engine
+(\cmd{omni-tts models info}) and never gates anything. Several excellent
+engines (F5-TTS, OmniVoice, XTTS-v2, OuteTTS) carry \emph{non-commercial}
+weight or output licenses --- relevant only when a benchmarked model
+graduates into a product.
+
+% ============================================================
+\section{Installation}
+
+Prerequisites: Python $\geq$ 3.11, \href{https://github.com/astral-sh/uv}{uv},
+and git. GPU is optional --- the \texttt{lite} engines are CPU real-time.
+
+\begin{lstlisting}
+git clone <repo-url> omni-tts && cd omni-tts
+uv venv .venv && uv pip install --python .venv/bin/python -e ".[dev]"
+source .venv/bin/activate
+
+omni-tts doctor          # verify uv/git/CUDA and cluster status
+omni-tts models list     # the 21 engines
+\end{lstlisting}
+
+Engine environments are \emph{not} created at install time. The first
+\cmd{omni-tts install <engine>} materializes the engine's cluster environment
+under \texttt{\textasciitilde/.omni-tts/envs/} (override with
+\texttt{OMNI\_TTS\_HOME}). Model weights download separately on first
+synthesis, into the standard Hugging Face cache
+(\texttt{\textasciitilde/.cache/huggingface}).
+
+% ============================================================
+\section{Concepts}
+
+\subsection{Engines}
+An \emph{engine} is one runnable TTS model family (possibly with variants,
+e.g.\ \texttt{chatterbox} has \texttt{base} and \texttt{turbo}). Engines are
+defined in \texttt{src/omni\_tts/engines/*.toml}. Inspect any engine with
+\cmd{omni-tts models info <name>}.
+
+\subsection{Clusters}
+A \emph{cluster} is a group of engines whose dependencies coexist in one
+virtual environment (\texttt{src/omni\_tts/clusters.toml}). The grouping is
+derived from an empirical dependency study of 55 models
+(\texttt{TTS-CLI-DESIGN.md} \S1): a large ``\texttt{core}'' cluster hosts the
+modern-torch mainstream (9 engines in one env), while engines with hard pins
+(\texttt{transformers} 5 for OmniVoice, torch 2.8 for MOSS, vLLM for Orpheus)
+get their own. uv's hardlinked wheel cache keeps N environments cheap ---
+clusters sharing a torch version cost roughly one torch on disk.
+
+\subsection{Workers and the protocol}
+A \emph{worker} is a standalone script (no omni-tts imports) executed with
+the cluster environment's Python. The protocol, inherited verbatim from
+tts-bench:
+
+\begin{lstlisting}
+# single-shot
+python <worker> --text T --out F.wav --runs N \
+       [--device cpu|cuda|mps] [--reference X] [--variant V] [--language xx]
+# -> one JSON line per run on stdout:
+{"ok": true, "run_index": 0, "ttfa_ms": 94.1, "gen_s": 0.29,
+ "audio_s": 5.87, "peak_mem_mb": 182.3, "peak_vram_mb": null}
+
+# REPL mode (model stays resident across generations)
+python <worker> --stdin
+# -> {"ready": true} after load, then per stdin line:
+#    {"text": "...", "out": "path.wav"} -> one JSON result line
+\end{lstlisting}
+
+\texttt{--reference} is deliberately overloaded, following tts-bench
+semantics: a \emph{wav path} for cloning engines, a \emph{voice/preset name}
+for predefined engines. The CLI's \flag{--ref}~/~\flag{--voice} flags map
+onto it and validate accordingly.
+
+\subsection{Timing vocabulary}
+\textbf{TTFA} (time to first audio): latency until the first sample exists
+--- the metric that matters for interactive use. \textbf{RTF} (real-time
+factor): audio seconds per wall-clock second; $>1\times$ is faster than real
+time --- the metric for batch cost. Run~0 of any \flag{--runs} $N$ call is
+\emph{cold} (includes model load and cache warmup); later runs are
+\emph{warm}. Quote warm numbers for latency, and never compare cold to warm.
+
+% ============================================================
+\section{Command reference}
+
+\subsection{\cmd{omni-tts models list} / \cmd{models info}}
+\begin{lstlisting}
+omni-tts models list                      # all engines + install status
+omni-tts models list --clone --lang fr    # filter: cloning engines with French
+omni-tts models list --installed
+omni-tts models info indextts2            # capabilities, license triple, notes
+\end{lstlisting}
+
+\subsection{\cmd{omni-tts install}}
+\begin{lstlisting}
+omni-tts install piper kokoro       # engines; cluster envs created lazily
+omni-tts install all                # everything supported on this platform
+omni-tts install chatterbox -v      # stream uv/git output for debugging
+\end{lstlisting}
+Platform-restricted engines (e.g.\ \texttt{orpheus}: Linux + CUDA only) are
+skipped with a message on other platforms. Gated engines print a reminder to
+accept terms on Hugging Face and \cmd{hf auth login} first.
+
+\subsection{\cmd{omni-tts say}}
+The core command: synthesize one utterance.
+\begin{lstlisting}
+omni-tts say "Hello world." -m kokoro -o hello.wav --play
+omni-tts say "..." -m piper --voice fr_FR-siwis-medium --language fr
+omni-tts say "..." -m chatterbox --ref myvoice.wav            # cloning
+omni-tts say "..." -m chatterbox --variant turbo --ref myvoice.wav
+omni-tts say "..." -m kokoro --device cuda --runs 3           # timing: cold+warm
+\end{lstlisting}
+Options: \flag{-m/--model}, \flag{-o/--out}, \flag{--ref} (cloning wav),
+\flag{--voice} (preset name; mutually exclusive with \flag{--ref}),
+\flag{--variant}, \flag{--language} (default \texttt{en}), \flag{--device}
+(\texttt{cpu}\,$|$\,\texttt{cuda}\,$|$\,\texttt{mps}, default \texttt{cpu}),
+\flag{--runs}, \flag{--timeout}, \flag{--play}. Engines that need a
+transcript next to the reference (\texttt{wav\_txt} in the catalog) are
+checked up front: \texttt{myvoice.wav} must have \texttt{myvoice.txt}
+containing the literal words spoken.
+
+\subsection{\cmd{omni-tts batch}}
+Bulk synthesis from a JSONL manifest (\texttt{\{"id": ..., "text": ...\}}
+per line; \texttt{id} optional):
+\begin{lstlisting}
+omni-tts batch lines.jsonl -m kokoro -o outdir/ [--ref voice.wav]
+\end{lstlisting}
+
+\subsection{\cmd{omni-tts compare}}
+A/B one sentence across engines --- one row and one wav per engine:
+\begin{lstlisting}
+omni-tts compare "One sentence, many voices." -m piper,kokoro,chatterbox --play
+\end{lstlisting}
+
+\subsection{\cmd{omni-tts data}}
+Dataset tooling for the unified format (\S\ref{sec:dataset}):
+\begin{lstlisting}
+omni-tts data convert --from ljspeech /path/LJSpeech-1.1 -o ds/
+omni-tts data convert --from csv session.csv -o ds/ --speaker-col spk
+omni-tts data convert --from hf org/dataset -o ds/     # needs: pip install omni-tts[hf]
+omni-tts data validate ds/ --fill-duration
+omni-tts data stats ds/
+\end{lstlisting}
+
+\subsection{\cmd{omni-tts doctor}}
+Environment health: uv/git/CUDA presence, every cluster's existence and
+members, and missing worker scripts.
+
+\subsection{\cmd{omni-tts finetune} (v1.1)}
+A stub in v1: it prints the v1.1 adapter roadmap (Orpheus LoRA
+$\rightarrow$ Piper VITS $\rightarrow$ GPT-SoVITS few-shot $\rightarrow$
+Qwen3-TTS LoRA). The dataset format it will consume is final now --- see
+\S\ref{sec:dataset} and \texttt{examples/07-finetuning-orpheus.md}.
+
+% ============================================================
+\section{Engine catalog}
+\label{sec:catalog}
+
+Generated from the live registry by \cmd{docs/gen\_engine\_table.py} ---
+regenerate after any engine change.
+
+\input{engine-table}
+
+% ============================================================
+\section{Voice cloning guide}
+
+15 of the 21 engines clone a voice from a reference clip at inference time
+(no training). Practical rules:
+
+\begin{itemize}
+  \item \textbf{Reference quality dominates.} 5--15\,s of clean, single-speaker
+        speech, no music/noise, no clipping. The clone copies everything ---
+        including room tone and mic character.
+  \item \textbf{Two reference conventions.} \texttt{wav}-only engines
+        (ChatterBox, IndexTTS-2, StyleTTS~2, VoxCPM, \dots) need just the clip.
+        \texttt{wav\_txt} engines (F5-TTS, Qwen3-TTS, NeuTTS, OmniVoice,
+        Sesame) additionally need \texttt{<basename>.txt} --- the verbatim
+        transcript of the clip. omni-tts validates this before spawning the
+        worker.
+  \item \textbf{Quality ordering} (from tts-bench's 397-vote blind study;
+        single male reference --- re-verify with your own voices): OmniVoice
+        and Echo-TTS lead on raw timbre match, \textbf{IndexTTS-2} is the best
+        with commercially-clean weights, F5-TTS has great timbre but weak
+        phrasing, ChatterBox is solid mid-pack. XTTS-v2 and OpenVoice went
+        winless in 2026 --- keep them as baselines, not picks.
+  \item \textbf{Intelligibility is a separate axis.} A clone can match the
+        voice and still garble words (OmniVoice's known weakness). Evaluate
+        WER (transcribe the output with your ASR) alongside speaker
+        similarity.
+  \item \textbf{Emotion control} varies: IndexTTS-2 accepts a separate
+        emotion reference (even from a \emph{different} speaker) and an
+        8-dimensional emotion vector; ChatterBox base has an exaggeration
+        knob; Turbo and Dia take inline tags like \texttt{[laugh]} /
+        \texttt{(laughs)}. See each engine's notes in \S\ref{sec:catalog}.
+\end{itemize}
+
+% ============================================================
+\section{The unified dataset format}
+\label{sec:dataset}
+
+One directory, one JSONL manifest --- the superset every fine-tuning adapter
+converts from:
+
+\begin{lstlisting}
+mydataset/
+|-- metadata.jsonl
+`-- wavs/utt0001.wav ...
+
+# metadata.jsonl — one JSON object per utterance:
+{"id": "utt0001",
+ "audio": "wavs/utt0001.wav",          # required, relative to dataset dir
+ "text": "The exact spoken words.",    # required, verbatim transcript
+ "speaker": "spk_a",                   # required iff multi-speaker
+ "language": "en",                     # optional
+ "duration": 3.42,                     # optional; validate --fill-duration computes it
+ "emotion": "neutral",                 # optional
+ "split": "train"}                     # optional: train/val
+\end{lstlisting}
+
+Rationale: JSONL manifests are the NeMo/lhotse/HF lingua franca ---
+streamable, diffable, appendable, no CSV-escaping traps. Import paths exist
+for LJSpeech directories, generic CSV, and Hugging Face datasets
+(\cmd{omni-tts data convert}); exporters to each trainer's native shape
+(LJSpeech CSV for Piper, HF datasets for Unsloth/Orpheus, GPT-SoVITS
+\texttt{.list}, Qwen LoRA JSONL) ship with the v1.1 adapters.
+Transcript quality caps everything downstream --- if you hold untranscribed
+audio, transcribe it with your ASR stack before import.
+
+% ============================================================
+\section{Examples and tutorials}
+
+The \texttt{examples/} directory contains runnable, self-contained
+walkthroughs (each states which engines it installs; CPU-friendly by
+default):
+
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\texttt{01-quickstart.sh} & install an engine, synthesize, cold vs warm timing \\
+\texttt{02-voice-cloning.sh} & zero-shot cloning; wav vs wav+transcript engines; variants \\
+\texttt{03-compare-engines.sh} & A/B one sentence across engines \\
+\texttt{04-batch-synthesis.sh} & bulk synthesis from a JSONL manifest \\
+\texttt{05-python-api.py} & omni-tts as a Python library (registry + runner) \\
+\texttt{06-dataset-preparation.sh} & build + validate a unified-format dataset \\
+\texttt{07-finetuning-orpheus.md} & fine-tuning tutorial (v1.1 preview; data prep runnable now) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Using omni-tts as a library mirrors the CLI exactly:
+
+\begin{lstlisting}
+from omni_tts import registry, runner
+
+engine = registry.get_engine("piper")
+results = runner.synth(engine, "Programmatic synthesis.", Path("out.wav"), runs=2)
+print(results[1].ttfa_ms, results[1].rtf)   # warm numbers
+\end{lstlisting}
+
+% ============================================================
+\section{Fine-tuning roadmap (v1.1)}
+
+\begin{center}\small
+\begin{tabular}{@{}lllp{5.6cm}@{}}
+\toprule
+order & engine & method & why \\
+\midrule
+1 & Orpheus & LoRA (Unsloth) & best-documented open fine-tune; Llama-3B backbone; 24\,GB GPU suffices \\
+2 & Piper & full VITS training & the new-language / on-device path; proves a non-LLM adapter \\
+3 & GPT-SoVITS & few-shot ($\sim$1\,min audio) & per-customer voices; proves the server-engine pattern \\
+4 & Qwen3-TTS & LoRA & multilingual target; Base checkpoints are explicit fine-tune targets \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Each adapter implements \texttt{prepare(dataset)} $\rightarrow$ native format,
+\texttt{train(config)} $\rightarrow$ checkpoint, and \texttt{package()}
+$\rightarrow$ a loadable engine variant, so a fine-tuned voice becomes
+\cmd{omni-tts say -m orpheus --variant myvoice}. Start collecting data now
+--- the input format (\S\ref{sec:dataset}) is final.
+
+% ============================================================
+\section{Extending omni-tts}
+
+Adding an engine is three files touched, no core code:
+
+\begin{enumerate}
+  \item \textbf{\texttt{engines/<name>.toml}} --- capabilities, languages,
+        license triple, and the install spec: \texttt{pip} (packages),
+        \texttt{pip\_post} (ordered pin fixups applied \emph{after}, e.g.\
+        \texttt{setuptools<80}), \texttt{git} (source clone, installed
+        editable), \texttt{git\_requirements} (also install the clone's
+        \texttt{requirements.txt}), \texttt{platforms}, \texttt{gated}.
+        Assign an existing cluster if the deps coexist; otherwise add a
+        cluster to \texttt{clusters.toml} --- a data change, not a code change.
+  \item \textbf{\texttt{workers/<name>\_runner.py}} --- copy the closest
+        existing worker (they are $\sim$150 lines) and keep the protocol
+        intact: same CLI flags, same JSON fields, \texttt{\_meminfo} sampling,
+        errors as \texttt{\{"ok": false, "error": ...\}} lines rather than
+        stack traces. Workers must not import \texttt{omni\_tts}.
+  \item \textbf{Run \cmd{pytest}} --- the registry tests validate the TOML
+        (cluster exists, worker exists, capability flags consistent), then
+        regenerate the manual's catalog:
+        \cmd{python docs/gen\_engine\_table.py \&\& cd docs \&\& tectonic manual.tex}.
+\end{enumerate}
+
+% ============================================================
+\section{Troubleshooting}
+
+\begin{itemize}
+  \item \textbf{``cluster env not installed''} --- run the printed
+        \cmd{omni-tts install <engine>}; \cmd{omni-tts doctor} shows which
+        clusters exist.
+  \item \textbf{Gated engines} (\texttt{sesame}; \texttt{pocket} cloning):
+        request access on the model's Hugging Face page, then
+        \cmd{hf auth login}. Until then the worker will 401 at weight
+        download.
+  \item \textbf{\texttt{orpheus} refuses to install} --- it is Linux + CUDA
+        only (vLLM dependency). This is recorded in the registry, not a bug.
+  \item \textbf{\texttt{zipvoice} out-of-memory on GPU} --- its k2-less CUDA
+        fallback is memory-hungry ($>$24\,GB); use \flag{--device cpu}. The
+        sherpa-onnx backend will supersede this path.
+  \item \textbf{\texttt{omnivoice} garbles a word} --- known model weakness
+        (top-tier timbre, weak intelligibility); check WER before relying on
+        it. Its documented emotion tags are unreliable upstream.
+  \item \textbf{First run is slow} --- weights download to the HF cache and
+        run~0 pays model load. Benchmark with \flag{--runs 3} and read the
+        warm rows.
+  \item \textbf{XTTS license prompt} --- the worker auto-accepts CPML via
+        \texttt{COQUI\_TOS\_AGREED=1}; CPML is non-commercial (metadata is on
+        \cmd{models info xtts}).
+  \item \textbf{A worker misbehaves} --- reproduce it directly to see raw
+        output:
+\begin{lstlisting}
+~/.omni-tts/envs/<cluster>/bin/python \
+    src/omni_tts/workers/<worker>.py --text "hi" --out /tmp/x.wav
+\end{lstlisting}
+\end{itemize}
+
+\vspace{2em}
+\begin{center}
+\color{deepteal}\rule{0.3\textwidth}{0.4pt}\\[0.6em]
+\small omni-tts v0.1.0 --- workers vendored from tts-bench (MIT).\\
+Companion documents: \texttt{TTS-CLI-DESIGN.md} (architecture),
+\texttt{TTS-LANDSCAPE-2026.md} (model research).
+\end{center}
+
+\end{document}

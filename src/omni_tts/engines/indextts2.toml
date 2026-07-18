@@ -1,0 +1,25 @@
+name = "indextts2"
+display = "IndexTTS-2"
+cluster = "core"
+kind = "cloning"
+worker = "indextts_runner.py"
+languages = ["en", "zh"]
+sample_rate = 24000
+notes = "Bilibili 1.5B, ~7.3GB VRAM. Best commercial-safe cloner (#3 blind votes). Richest emotion system: separate emotion reference clip (can be a different speaker), 8-dim emotion vector, or emotion-from-text. Quality engine, not low-latency (~1.1x RTF on a 5090). ~5GB weights auto-download."
+
+[capabilities]
+clone_ref = "wav"
+emotion = "ref + vector + desc"
+
+[license]
+code = "Apache-2.0"
+weights = "Apache-2.0"
+outputs = "unrestricted"
+
+[install]
+git = "https://github.com/index-tts/index-tts"
+pip = ["huggingface_hub"]
+pip_post = ["omegaconf>=2.3", "protobuf<3.21"]
+
+[models]
+default = "IndexTeam/IndexTTS-2"

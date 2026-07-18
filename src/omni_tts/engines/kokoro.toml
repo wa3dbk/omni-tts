@@ -1,0 +1,27 @@
+name = "kokoro"
+display = "Kokoro-82M"
+cluster = "core"
+kind = "predefined"
+worker = "kokoro_runner.py"
+languages = ["en", "fr", "es", "it", "pt", "ja", "zh", "hi"]
+sample_rate = 24000
+default_voice = "af_heart"
+notes = "54 preset voices; the efficiency champion (69ms TTFA / 101x RTF on RTX 5090, 0.7GB VRAM). No cloning, no emotion control. Pass --voice to pick a preset."
+
+[capabilities]
+clone_ref = "none"
+streaming = true
+
+[license]
+code = "Apache-2.0"
+weights = "Apache-2.0"
+outputs = "unrestricted"
+
+[install]
+pip = [
+  "kokoro",
+  "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl",
+]
+
+[models]
+default = "hexgrad/Kokoro-82M"

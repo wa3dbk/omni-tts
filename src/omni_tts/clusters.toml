@@ -1,0 +1,59 @@
+# Dependency clusters — the unit of environment creation.
+#
+# One uv venv per cluster, shared by every engine assigned to it (engines add
+# their own pip packages on top of the cluster base). Grouping is derived from
+# the dependency study in TTS-CLI-DESIGN.md §1.3, which is itself derived from
+# tts-bench's install recipes. If two engines in one cluster ever develop a
+# conflict, split the cluster — that's a registry edit, not a code change.
+#
+# `psutil` is in every base so workers can report peak_mem_mb (tts-bench parity).
+
+[lite]
+python = "3.11"
+description = "Tiny CPU-first models, no heavy torch coupling"
+pip = ["soundfile", "numpy", "psutil"]
+
+[core]
+python = "3.11"
+description = "Modern torch + transformers 4.5x mainstream (the big shared env)"
+pip = ["torch", "torchaudio", "soundfile", "numpy", "psutil"]
+
+[ggml]
+python = "3.11"
+description = "llama.cpp / GGUF engines (CPU-side inference)"
+pip = ["soundfile", "numpy", "psutil", "llama-cpp-python"]
+
+[py312]
+python = "3.12"
+description = "Engines requiring Python 3.12 with otherwise-standard deps"
+pip = ["soundfile", "numpy", "psutil"]
+
+[qwen]
+python = "3.12"
+description = "Qwen3-TTS stack"
+pip = ["soundfile", "numpy", "psutil"]
+
+[moss]
+python = "3.12"
+description = "MOSS-TTS family (torch 2.8 pin territory)"
+pip = ["soundfile", "numpy", "psutil"]
+
+[vllm]
+python = "3.12"
+description = "vLLM-served LLM-TTS (Linux + CUDA only)"
+pip = ["soundfile", "numpy", "psutil"]
+
+[legacy]
+python = "3.11"
+description = "transformers<5 / older-torch stacks (Coqui XTTS, OpenVoice)"
+pip = ["soundfile", "numpy", "psutil"]
+
+[omnivoice]
+python = "3.11"
+description = "OmniVoice (needs transformers>=5.3, ahead of everything else; sherpa-onnx backend planned)"
+pip = ["soundfile", "numpy", "psutil"]
+
+[zipvoice]
+python = "3.11"
+description = "ZipVoice torch path (k2-less fallback; CPU recommended on <32GB GPUs)"
+pip = ["soundfile", "numpy", "psutil"]

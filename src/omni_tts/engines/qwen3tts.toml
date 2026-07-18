@@ -1,0 +1,23 @@
+name = "qwen3tts"
+display = "Qwen3-TTS 1.7B Base"
+cluster = "qwen"
+kind = "cloning"
+worker = "qwentts_runner.py"
+languages = ["zh", "en", "ja", "ko", "de", "fr", "ru", "pt", "es", "it"]
+sample_rate = 24000
+notes = "Alibaba, 10 languages, wav+transcript cloning, Apache 2.0. Best cloning-per-GB with a safe license (#6 blind votes via the CUDA-graph fast engine). Stock AR sampler is slow on long cloning prompts — the fast engine (Linux/CUDA) is the production path. Base checkpoint is the LoRA fine-tune target (v1.1)."
+
+[capabilities]
+clone_ref = "wav_txt"
+streaming = true
+
+[license]
+code = "Apache-2.0"
+weights = "Apache-2.0"
+outputs = "unrestricted"
+
+[install]
+pip = ["qwen-tts"]
+
+[models]
+default = "Qwen/Qwen3-TTS-12Hz-1.7B-Base"

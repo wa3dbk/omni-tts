@@ -1,0 +1,23 @@
+name = "neutts"
+display = "NeuTTS Air / Nano (GGUF)"
+cluster = "ggml"
+kind = "cloning"
+worker = "neutts_runner.py"
+languages = ["en", "fr", "de", "es"]
+sample_rate = 24000
+notes = "Neuphonic. GGUF Q4 via llama.cpp — the clean ungated BYO-voice CPU path. Reference needs wav + matching .txt transcript (same basename). One GGUF per language; --variant air or nano. Weak clone fidelity by 2026 standards — fine as default-voice TTS."
+
+[capabilities]
+clone_ref = "wav_txt"
+
+[license]
+code = "Apache-2.0"
+weights = "Apache-2.0"
+outputs = "unrestricted"
+
+[install]
+pip = ["neutts", "torch"]
+
+[models]
+air = "neuphonic/neutts-air-q4-gguf"
+nano = "neuphonic/neutts-nano-q4-gguf"

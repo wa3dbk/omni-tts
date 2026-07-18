@@ -1,0 +1,24 @@
+name = "maya1"
+display = "Maya1"
+cluster = "core"
+kind = "predefined"
+worker = "maya1_runner.py"
+languages = ["en"]
+sample_rate = 24000
+notes = "3B Llama-style over SNAC codec. Voice DESIGN from a text description (<description=\"40-year-old, warm baritone\">) plus 20+ emotion tags (<laugh> <cry> <sarcastic> <sing>). The consent-free alternative to cloning."
+
+[capabilities]
+clone_ref = "none"
+tags = true
+emotion = "tags + desc"
+
+[license]
+code = "Apache-2.0"
+weights = "Apache-2.0"
+outputs = "unrestricted"
+
+[install]
+pip = ["transformers>=4.50", "snac", "accelerate"]
+
+[models]
+default = "maya-research/maya1"

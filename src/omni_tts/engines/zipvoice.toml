@@ -1,0 +1,24 @@
+name = "zipvoice"
+display = "ZipVoice"
+cluster = "zipvoice"
+kind = "cloning"
+worker = "zipvoice_runner.py"
+languages = ["zh", "en"]
+sample_rate = 24000
+notes = "k2-fsa 123M flow-matching cloner. Torch path runs WITHOUT k2 (no wheels) but that fallback is memory-hungry on CUDA (>24GB) — run on CPU, or move to the sherpa-onnx backend (supported there per recent releases; worker swap TODO). Needs torchcodec + FFmpeg shared libs to load the reference."
+
+[capabilities]
+clone_ref = "wav_txt"
+
+[license]
+code = "Apache-2.0"
+weights = "Apache-2.0"
+outputs = "unrestricted"
+
+[install]
+git = "https://github.com/k2-fsa/ZipVoice"
+git_requirements = true
+pip = ["torchcodec"]
+
+[models]
+default = "k2-fsa/ZipVoice"

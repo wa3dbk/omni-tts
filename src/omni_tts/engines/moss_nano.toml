@@ -1,0 +1,22 @@
+name = "moss_nano"
+display = "MOSS-TTS-Nano"
+cluster = "moss"
+kind = "cloning"
+worker = "moss_tts_nano_runner.py"
+languages = ["zh", "en"]
+sample_rate = 48000
+notes = "OpenMOSS 100M, 48kHz zero-shot cloning, runs everywhere (CPU ~1.9x RTF). Gateway to the MOSS family (8B flagship / v1.5 31-language / Realtime are future engine entries)."
+
+[capabilities]
+clone_ref = "wav"
+
+[license]
+code = "Apache-2.0"
+weights = "Apache-2.0"
+outputs = "unrestricted"
+
+[install]
+git = "https://github.com/OpenMOSS/MOSS-TTS-Nano"
+
+[models]
+default = "OpenMOSS-Team/MOSS-TTS-Nano"

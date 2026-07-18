@@ -1,0 +1,23 @@
+name = "sesame"
+display = "Sesame CSM-1B"
+cluster = "core"
+kind = "cloning"
+worker = "sesame_runner.py"
+languages = ["en"]
+sample_rate = 24000
+notes = "Conversational speech model; in-context cloning via chat-template context segments (wav + transcript). HF MANUAL-APPROVAL gated — request access on the model page before first run. Unsloth fine-tuning support (v1.1 target)."
+
+[capabilities]
+clone_ref = "wav_txt"
+
+[license]
+code = "Apache-2.0"
+weights = "Apache-2.0"
+outputs = "unrestricted"
+
+[install]
+pip = ["transformers>=4.52.1", "accelerate", "librosa", "huggingface_hub"]
+gated = true
+
+[models]
+default = "sesame/csm-1b"
